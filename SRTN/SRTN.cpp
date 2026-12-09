@@ -1,5 +1,4 @@
 #include <algorithm>
-#include <cstdio>
 #include <fstream>
 #include <iostream>
 #include <iomanip>
@@ -12,9 +11,9 @@ const int SWITCH_TIME = 2;
 
 struct Process {
     int id = 0, arrival = 0, service = 0;
-    int remaining = 0; 
+    int remaining = 0;
     int completion = -1;
-    int version = 0;  
+    int version = 0;
 };
 
 enum EventType { COMPLETE = 0, ARRIVAL = 1, SWITCH_DONE = 2 };
@@ -60,9 +59,9 @@ int main(int argc, char** argv) {
     const int n = (int)procs.size();
 
     priority_queue<Event, vector<Event>, greater<Event>> events;
-    for (int i = 0; i < n; i++) events.push({procs[i].arrival, ARRIVAL, i, 0});
+    for (int i = 0; i < n; i++) events.push({ procs[i].arrival, ARRIVAL, i, 0 });
 
-    vector<int> ready;         
+    vector<int> ready;
     State state = IDLE;
     int running = -1, runStart = 0, remAtStart = 0;
     int done = 0, now = 0;
@@ -71,20 +70,22 @@ int main(int argc, char** argv) {
     auto log = [&](const string& s) { if (verbose) cerr << "t=" << setw(5) << now << "  " << s << "\n"; };
 
     while (done < n && !events.empty()) {
-        now = events.top().time;                  
+        now = events.top().time;
         while (!events.empty() && events.top().time == now) {
             Event e = events.top(); events.pop();
-            Process& p = procs[e.proc];
+            Process& p = procs[e.proc >= 0 ? e.proc : 0];
             if (e.type == COMPLETE) {
-                if (e.version != p.version) continue;    
+                if (e.version != p.version) continue;
                 p.completion = now; p.remaining = 0; totalExec += p.service;
                 state = IDLE; running = -1; done++;
                 log("P" + to_string(p.id) + " completes");
-            } else if (e.type == ARRIVAL) {
+            }
+            else if (e.type == ARRIVAL) {
                 if (p.service == 0) { p.completion = now; done++; log("P" + to_string(p.id) + " arrives (0 CPU, done)"); continue; }
                 ready.push_back(e.proc);
                 log("P" + to_string(p.id) + " arrives (cpu=" + to_string(p.service) + ")");
-            } else { // SWITCH_DONE: dispatch the ready process with least remaining time
+            }
+            else {
                 int best = -1;
                 for (int k = 0; k < (int)ready.size(); k++) {
                     const Process& a = procs[ready[k]];
@@ -97,7 +98,7 @@ int main(int argc, char** argv) {
                 ready.erase(ready.begin() + best);
                 runStart = now; remAtStart = procs[running].remaining;
                 state = RUNNING;
-                events.push({now + remAtStart, COMPLETE, running, procs[running].version});
+                events.push({ now + remAtStart, COMPLETE, running, procs[running].version });
                 log("P" + to_string(procs[running].id) + " runs (remaining=" + to_string(remAtStart) + ")");
             }
         }
@@ -106,18 +107,18 @@ int main(int argc, char** argv) {
             int runRem = remAtStart - (now - runStart);
             int minRem = 1 << 30;
             for (int idx : ready) minRem = min(minRem, procs[idx].remaining);
-            if (minRem < runRem) {              
+            if (minRem < runRem) {
                 Process& p = procs[running];
-                p.remaining = runRem; p.version++;       
+                p.remaining = runRem; p.version++;
                 ready.push_back(running);
                 log("P" + to_string(p.id) + " preempted (remaining=" + to_string(runRem) + ")");
                 running = -1; state = IDLE;
             }
         }
-        if (state == IDLE && !ready.empty()) {          
+        if (state == IDLE && !ready.empty()) {
             state = SWITCHING;
             totalSwitch += SWITCH_TIME;
-            events.push({now + SWITCH_TIME, SWITCH_DONE, -1, 0});
+            events.push({ now + SWITCH_TIME, SWITCH_DONE, -1, 0 });
             log("context switch begins (" + to_string(SWITCH_TIME) + ")");
         }
     }
