@@ -38,7 +38,6 @@ bool loadProcesses(istream& input, queue<Process>& arrivals) {
         // Add the process to the back of the arrival queue.
         arrivals.push(process);
     }
-
     // All processes have been successfully loaded.
     return true;
 }
@@ -115,14 +114,44 @@ void runFCFS(queue<Process>& arrivals) {
         // Store the completed process in the finished queue.
         finished.push(process);
 
-        // Display the completion time to verify FCFS scheduling.
-        cout << "Process " << process.number << " finished at " << currentTime << endl;
-
         // Move all processes that have arrived by the current time from the arrival queue into the ready queue.
         while (!arrivals.empty() && arrivals.front().arrivalTime <= currentTime) {
             ready.push(arrivals.front());
             arrivals.pop();
         }
+    }
+    // To calculate the average (divide the total waiting time by the number of completed processes).
+    double averageWaitingTime = totalWaitingTime / finished.size();
+
+    // Calculate CPU efficiency using the total execution time and the total context switching time.
+    double efficiency = 0;
+
+    // Check that the denominator is greater than zero in order to avoid division by zero.
+    if (executionTime + switchingTime > 0) {
+        efficiency = 100.0 * executionTime / (executionTime + switchingTime);
+    }
+
+    // Display decimal values up to two decimal places.
+    cout << fixed << setprecision(2);
+
+    // Display the overall results of the FCFS simulation.
+    cout << "First Come First Served (FCFS):" << endl;
+    cout << "  Total Time: " << currentTime << " time units" << endl;
+    cout << "  Average Waiting Time: " << averageWaitingTime << " time units" << endl;
+    cout << "  CPU Efficiency: " << efficiency << "%" << endl;
+
+    // Display the service time and turnaround time of each completed process.
+    while (!finished.empty()) {
+
+        // Get the first completed process.
+        Process process = finished.front();
+
+        // Remove it from the finished queue.
+        finished.pop();
+
+        cout << "  Process " << process.number << ":" << endl;
+        cout << "    Service time = " << process.cpuTime << endl;
+        cout << "    Turnaround time = " << process.turnaroundTime << endl;
     }
 }
 int main() {
@@ -135,7 +164,7 @@ int main() {
 
     // Stop the program if the file cannot be opened or the process information cannot be read.
     if (!loadProcesses(input, arrivals)) {
-        cerr << "Could not read input.txt." << endl;
+        cout << "Could not read input.txt." << endl;
         return 1;
     }
 
