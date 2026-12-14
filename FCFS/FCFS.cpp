@@ -1,60 +1,76 @@
-// FCFS.cpp : This file contains the 'main' function. Program execution begins and ends there.
-
 #include <iostream>
 #include <fstream>
-#include <vector>
+#include <queue>
+#include <iomanip>
 
 using namespace std;
 
-// In order to keep ID, arrival time, and CPU time for one process together.
+// Store all the information related to one process.
 struct Process {
     int number;
     int arrivalTime;
     int cpuTime;
+    int turnaroundTime;
 };
 
-// Read all the processes in the order they appear in the input file.
-bool loadProcesses(istream& input, vector<Process>& processes) {
+// Read processes from the input file and store them in the arrival queue in the order they appear.
+bool loadProcesses(istream& input, queue<Process>& arrivals) {
 
-    // The first line tells us how many process rows to read.
-    int processCount;
+    // The first number tells us how many processes to read.
+    int count;
 
-    if (!(input >> processCount) || processCount <= 0) {
+    // Check if the number of processes is valid.
+    if (!(input >> count) || count <= 0) {
         return false;
     }
 
-    // Read one row per loop and add it to the list.
-    for (int i = 0; i < processCount; i++) {
+    // Read one process during each iteration.
+    for (int i = 0; i < count; i++) {
+
+        // Create a process to store the current row.
         Process process{};
 
-        // Read the three values in the same orderas the input file.
+        // Read the process ID, arrival time and CPU time.
         if (!(input >> process.number >> process.arrivalTime >> process.cpuTime)) {
             return false;
         }
-        // Add this process to the end of the list.
-        processes.push_back(process);
+
+        // Add the process to the back of the arrival queue.
+        arrivals.push(process);
     }
+
+    // All processes have been successfully loaded.
     return true;
 }
 
-int main()
-{
-	// Open the input file and create a list for the processes.
-	ifstream input("input.txt");
-	vector<Process> processes;
+int main() {
 
-	// Read the file and stop if file cannot be read.
-	if (!loadProcesses(input, processes)) {
-		cerr << "Could not read input.txt.\n";
-		return 1;
-	}
+    // Open the input file.
+    ifstream input("input.txt");
 
-	// Print the count and each row to check that the file loaded correctly.
-	cout << "Loaded " << processes.size() << " processes.\n";
-	for (const Process& process : processes) {
-		cout << process.number << " " << process.arrivalTime << " " << process.cpuTime << "\n";
-	}
+    // Create a queue to store incoming processes.
+    queue<Process> arrivals;
 
-	return 0;
+    // Check if the processes were loaded successfully.
+    if (!loadProcesses(input, arrivals)) {
+        cerr << "Could not read input.txt." << endl;
+
+        return 1;
+    }
+
+    // Display the number of processes loaded.
+    cout << "Loaded " << arrivals.size() << " processes." << endl;
+
+    // Display each process in its arrival order.
+    while (!arrivals.empty()) {
+        // Get the first process from the arrival queue.
+        Process process = arrivals.front();
+
+        cout << process.number << " " << process.arrivalTime << " " << process.cpuTime << endl;
+
+        // Remove the displayed process from the queue.
+        arrivals.pop();
+    }
+
+    return 0;
 }
-
